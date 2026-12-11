@@ -281,6 +281,7 @@ export interface RegisterCategory {
   categoryId: number;
   name: string;
   amountCents: number;
+  memo: string | null;
 }
 
 export interface RegisterEntry {

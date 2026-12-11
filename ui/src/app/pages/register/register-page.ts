@@ -16,15 +16,46 @@ import { errorMessage } from "../../core/api-error.interceptor";
 import {
   ACCOUNT_TYPES,
   Account,
+  Category,
   ClearedStatus,
   RegisterEntry,
 } from "../../core/api.models";
-import { currentMonth, monthLabel } from "../../core/dates";
-import { formatCents, parseCents } from "../../core/money";
+import { currentMonth, monthLabel, today } from "../../core/dates";
+import { formatCents, parseCents, parseDollars } from "../../core/money";
 import { UiService } from "../../core/ui.service";
-import { AddTransaction } from "../../shared/add-transaction";
 import { InlineEdit } from "../../shared/inline-edit";
 import { SplitDialog, SplitDialogData, SplitResult } from "./split-dialog";
+
+/**
+ * The new-transaction row. `target` says what kind of transaction it becomes:
+ * "c:<categoryId>" purchase/refund, "t:<accountId>" transfer, "deposit" a
+ * plan-allocated deposit, "split" a purchase/refund using `splits`.
+ */
+interface Draft {
+  date: string;
+  checkNumber: string;
+  payee: string;
+  memo: string;
+  target: string;
+  payment: string;
+  deposit: string;
+  cleared: boolean;
+  splits: SplitResult[];
+}
+
+function emptyDraft(date = today()): Draft {
+  return {
+    date,
+    checkNumber: "",
+    payee: "",
+    memo: "",
+    target: "",
+    payment: "",
+    deposit: "",
+    cleared: false,
+    splits: [],
+  };
+}
 
 type EditField =
   | "txnDate"
@@ -47,7 +78,6 @@ type EditField =
     MatIconModule,
     MatInputModule,
     MatTableModule,
-    AddTransaction,
     InlineEdit,
   ],
   templateUrl: "./register-page.html",
@@ -61,11 +91,11 @@ export class RegisterPage {
 
   // ---- Inline editing ------------------------------------------------------
 
-  readonly categories = signal<{ id: number; name: string }[]>([]);
+  readonly categories = signal<Category[]>([]);
   readonly categoryOptions = computed(() =>
     this.categories().map((c) => ({ value: String(c.id), label: c.name })),
   );
-  private readonly activeCategories = computed(() =>
+  readonly activeCategories = computed(() =>
     this.categories().filter((c) => c.isActive),
   );
   readonly fmt = formatCents;
@@ -82,8 +112,23 @@ export class RegisterPage {
     "status",
     "actions",
   ];
+  /** Second header row: one "new-*" cell per column. */
+  readonly newColumns = this.columns.map((c) => `new-${c}`);
 
-  accountId = 0;
+  /** Open accounts, for the new row's transfer targets. */
+  readonly openAccounts = signal<Account[]>([]);
+  readonly transferAccounts = computed(() =>
+    this.openAccounts().filter((a) => a.id !== this.accountId()),
+  );
+  /** New transactions can only go on an open account. */
+  readonly canAdd = computed(() => {
+    const a = this.account();
+    return !!a && !a.isClosed;
+  });
+  draft: Draft = emptyDraft();
+  readonly saving = signal(false);
+
+  readonly accountId = signal(0);
 
   readonly account = signal<Account | null>(null);
   readonly entries = signal<RegisterEntry[]>([]);
@@ -92,12 +137,17 @@ export class RegisterPage {
 
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
-      this.accountId = Number(params.get("id"));
+      this.accountId.set(Number(params.get("id")));
+      this.draft = emptyDraft(this.draft.date);
       void this.reload();
     });
 
     firstValueFrom(this.api.getCategories())
       .then((c) => this.categories.set(c))
+      .catch((e) => this.ui.error(errorMessage(e)));
+
+    firstValueFrom(this.api.getAccounts(false))
+      .then((a) => this.openAccounts.set(a))
       .catch((e) => this.ui.error(errorMessage(e)));
   }
 
@@ -111,10 +161,10 @@ export class RegisterPage {
   async reload(): Promise<void> {
     try {
       const [account, entries] = await Promise.all([
-        firstValueFrom(this.api.getAccount(this.accountId)),
+        firstValueFrom(this.api.getAccount(this.accountId())),
         firstValueFrom(
           this.api.getTransactions({
-            accountId: this.accountId,
+            accountId: this.accountId(),
             ...(this.allTime() ? {} : { month: this.month() }),
             limit: 500,
           }),
@@ -125,11 +175,6 @@ export class RegisterPage {
     } catch (e) {
       this.ui.error(errorMessage(e));
     }
-  }
-
-  /** A transaction was added by the form above. */
-  onSaved(): void {
-    void this.reload();
   }
 
   setAllTime(value: boolean): void {
@@ -331,6 +376,125 @@ export class RegisterPage {
       default:
         return "radio_button_unchecked";
     }
+  }
+
+  // ---- New transaction row -------------------------------------------------
+
+  /** Category names of the draft's splits, for the category cell. */
+  draftSplitText(): string {
+    const names = new Map(this.categories().map((c) => [c.id, c.name]));
+    return this.draft.splits.map((s) => names.get(s.categoryId) ?? "?").join(", ");
+  }
+
+  onDraftTargetChange(): void {
+    if (this.draft.target !== "split") this.draft.splits = [];
+  }
+
+  /** Only one of payment/deposit can hold an amount. */
+  onDraftAmount(column: "payment" | "deposit"): void {
+    if (column === "payment" && this.draft.payment.trim()) this.draft.deposit = "";
+    if (column === "deposit" && this.draft.deposit.trim()) this.draft.payment = "";
+  }
+
+  async openDraftSplits(): Promise<void> {
+    const d = this.draft;
+    const total = Math.abs(parseDollars(d.payment || d.deposit) ?? 0);
+    const rows =
+      d.splits.length > 0
+        ? d.splits.map((s) => ({ ...s }))
+        : d.target.startsWith("c:")
+          ? [{ categoryId: Number(d.target.slice(2)), cents: total, memo: null }]
+          : [];
+
+    const ref = this.dialog.open<SplitDialog, SplitDialogData, SplitResult[]>(
+      SplitDialog,
+      {
+        width: "640px",
+        data: { originalCents: total, categories: this.activeCategories(), rows },
+      },
+    );
+    const result = await firstValueFrom(ref.afterClosed());
+    if (!result) return;
+
+    d.splits = result;
+    d.target = "split";
+    // No amount typed yet: take it from the splits, as a payment.
+    if (!d.payment.trim() && !d.deposit.trim()) {
+      d.payment = (result.reduce((s, r) => s + r.cents, 0) / 100).toFixed(2);
+    }
+  }
+
+  async saveNew(): Promise<void> {
+    if (this.saving()) return;
+    this.saving.set(true);
+    try {
+      const message = await this.createFromDraft();
+      this.draft = emptyDraft(this.draft.date); // keep the date for the next entry
+      this.ui.ok(message);
+      await this.reload();
+    } catch (e) {
+      this.ui.error(errorMessage(e));
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  /** Validate the draft, create the transaction, and return a success message. */
+  private async createFromDraft(): Promise<string> {
+    const d = this.draft;
+    const isDeposit = d.deposit.trim() !== "";
+    const cents = parseDollars(isDeposit ? d.deposit : d.payment);
+    if (cents === null || cents <= 0) {
+      throw new Error("Enter a payment or deposit amount greater than zero");
+    }
+    if (!d.date) throw new Error("Enter a date");
+    if (!d.target) throw new Error("Choose a category, transfer account, or deposit");
+
+    const accountId = this.accountId();
+    const cleared = d.cleared ? ("cleared" as const) : undefined;
+    const payee = d.payee.trim() || null;
+    const memo = d.memo.trim() || null;
+    const checkNumber = d.checkNumber.trim() || null;
+
+    if (d.target === "deposit") {
+      if (!isDeposit) throw new Error("A plan-allocated deposit goes in the Deposit column");
+      const dep = await firstValueFrom(
+        this.api.createDeposit({ accountId, txnDate: d.date, amountCents: cents, payee, memo, checkNumber, cleared }),
+      );
+      const parts = dep.splits.map((s) => `${s.categoryName} ${formatCents(s.amountCents)}`);
+      return `Deposit added${parts.length ? ": " + parts.join(", ") : "."}`;
+    }
+
+    if (d.target.startsWith("t:")) {
+      const other = Number(d.target.slice(2));
+      await firstValueFrom(
+        this.api.createTransfer({
+          fromAccountId: isDeposit ? other : accountId,
+          toAccountId: isDeposit ? accountId : other,
+          txnDate: d.date,
+          amountCents: cents,
+          payee,
+          memo,
+          cleared,
+        }),
+      );
+      return "Transfer added.";
+    }
+
+    // Purchase (payment) or refund (deposit) against one or more categories.
+    const sign = isDeposit ? 1 : -1;
+    const base = { accountId, txnDate: d.date, amountCents: sign * cents, payee, memo, checkNumber, cleared };
+    if (d.target === "split") {
+      const sum = d.splits.reduce((s, r) => s + r.cents, 0);
+      if (sum !== cents) {
+        throw new Error(`Splits add up to ${formatCents(sum)} but the amount is ${formatCents(cents)}`);
+      }
+      const splits = d.splits.map((r) => ({ categoryId: r.categoryId, amountCents: sign * r.cents, memo: r.memo }));
+      await firstValueFrom(this.api.createPurchase({ ...base, splits }));
+    } else {
+      await firstValueFrom(this.api.createPurchase({ ...base, categoryId: Number(d.target.slice(2)) }));
+    }
+    return isDeposit ? "Refund added." : "Purchase added.";
   }
 
   // ---- Row actions ---------------------------------------------------------

@@ -108,7 +108,16 @@ export class InlineEdit {
       const el = this.box()?.nativeElement;
       if (!el) return;
       el.focus();
-      if (el instanceof HTMLInputElement && el.type !== "date") el.select();
+      if (el instanceof HTMLSelectElement) {
+        // Focusing a <select> doesn't open it; open the list so one click is enough.
+        try {
+          el.showPicker();
+        } catch {
+          // Unsupported browser or no user activation: leave it focused.
+        }
+      } else if (el.type !== "date") {
+        el.select();
+      }
     });
   }
 

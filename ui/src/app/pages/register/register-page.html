@@ -14,8 +14,6 @@
         {{ fmt(a.balanceCents) }}
     </div>
 </div>
-
-<app-add-transaction [accountId]="a.id" (saved)="onSaved()" />
 }
 
 <div class="table-wraapper">
@@ -123,7 +121,112 @@
             </td>
         </ng-container>
 
+        <!-- ---- New transaction row (second header row) ---- -->
+        <ng-container matColumnDef="new-date">
+            <th mat-header-cell *matHeaderCellDef class="new-cell">
+                <input class="cell-input" type="date" aria-label="New transaction date" [(ngModel)]="draft.date"
+                    (keydown.enter)="saveNew()" />
+            </th>
+        </ng-container>
+
+        <ng-container matColumnDef="new-checkNumber">
+            <th mat-header-cell *matHeaderCellDef class="new-cell">
+                <input class="cell-input" aria-label="New transaction check number" placeholder="Check #"
+                    [(ngModel)]="draft.checkNumber" [disabled]="draft.target.startsWith('t:')"
+                    (keydown.enter)="saveNew()" />
+            </th>
+        </ng-container>
+
+        <ng-container matColumnDef="new-payee">
+            <th mat-header-cell *matHeaderCellDef class="new-cell">
+                <input class="cell-input" aria-label="New transaction payee" placeholder="Payee"
+                    [(ngModel)]="draft.payee" (keydown.enter)="saveNew()" />
+            </th>
+        </ng-container>
+
+        <ng-container matColumnDef="new-description">
+            <th mat-header-cell *matHeaderCellDef class="new-cell">
+                <input class="cell-input" aria-label="New transaction memo" placeholder="Memo"
+                    [(ngModel)]="draft.memo" (keydown.enter)="saveNew()" />
+            </th>
+        </ng-container>
+
+        <ng-container matColumnDef="new-category">
+            <th mat-header-cell *matHeaderCellDef class="new-cell">
+                <div class="cat-cell">
+                    <select class="cell-input grow" aria-label="New transaction category" [(ngModel)]="draft.target"
+                        (ngModelChange)="onDraftTargetChange()">
+                        <option value="" disabled>Category…</option>
+                        @if (draft.splits.length) {
+                        <option value="split">Split: {{ draftSplitText() }}</option>
+                        }
+                        <optgroup label="Categories">
+                            @for (c of activeCategories(); track c.id) {
+                            <option [value]="'c:' + c.id">{{ c.name }}</option>
+                            }
+                        </optgroup>
+                        @if (transferAccounts().length) {
+                        <optgroup label="Transfer">
+                            @for (o of transferAccounts(); track o.id) {
+                            <option [value]="'t:' + o.id">[{{ o.name }}]</option>
+                            }
+                        </optgroup>
+                        }
+                        <optgroup label="Deposit">
+                            <option value="deposit">Deposit (allocate by plan)</option>
+                        </optgroup>
+                    </select>
+                    @if (!draft.target.startsWith('t:') && draft.target !== 'deposit') {
+                    <button type="button" class="split-btn" aria-label="Split across categories"
+                        title="Split across categories" (click)="openDraftSplits()">
+                        <mat-icon>call_split</mat-icon>
+                    </button>
+                    }
+                </div>
+            </th>
+        </ng-container>
+
+        <ng-container matColumnDef="new-payment">
+            <th mat-header-cell *matHeaderCellDef class="new-cell num">
+                <input class="cell-input num" inputmode="decimal" aria-label="New transaction payment"
+                    placeholder="Payment" [(ngModel)]="draft.payment" (ngModelChange)="onDraftAmount('payment')"
+                    (keydown.enter)="saveNew()" />
+            </th>
+        </ng-container>
+
+        <ng-container matColumnDef="new-deposit">
+            <th mat-header-cell *matHeaderCellDef class="new-cell num">
+                <input class="cell-input num" inputmode="decimal" aria-label="New transaction deposit"
+                    placeholder="Deposit" [(ngModel)]="draft.deposit" (ngModelChange)="onDraftAmount('deposit')"
+                    (keydown.enter)="saveNew()" />
+            </th>
+        </ng-container>
+
+        <ng-container matColumnDef="new-balance">
+            <th mat-header-cell *matHeaderCellDef class="new-cell"></th>
+        </ng-container>
+
+        <ng-container matColumnDef="new-status">
+            <th mat-header-cell *matHeaderCellDef class="new-cell">
+                <button mat-icon-button type="button" (click)="draft.cleared = !draft.cleared"
+                    [attr.aria-label]="draft.cleared ? 'cleared' : 'uncleared'"
+                    [attr.title]="draft.cleared ? 'cleared' : 'uncleared'">
+                    <mat-icon>{{ draft.cleared ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+                </button>
+            </th>
+        </ng-container>
+
+        <ng-container matColumnDef="new-actions">
+            <th mat-header-cell *matHeaderCellDef class="new-cell actions">
+                <button mat-icon-button type="button" color="primary" (click)="saveNew()" [disabled]="saving()"
+                    aria-label="Save new transaction" title="Save">
+                    <mat-icon>save</mat-icon>
+                </button>
+            </th>
+        </ng-container>
+
         <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-header-row *matHeaderRowDef="newColumns" class="new-row" [class.hidden]="!canAdd()"></tr>
         <tr mat-row *matRowDef="let row; columns: columns"></tr>
         <tr class="mat-row" *matNoDataRow>
             <td class="mat-cell muted" [attr.colspan]="columns.length">

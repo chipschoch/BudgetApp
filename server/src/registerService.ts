@@ -35,6 +35,7 @@ export interface RegisterCategory {
   categoryId: number;
   name: string;
   amountCents: number;
+  memo: string | null;
 }
 
 export interface RegisterEntry {
@@ -130,7 +131,8 @@ export async function listRegister(pool: Pool, q: RegisterQuery): Promise<Regist
               (SELECT json_agg(json_build_object(
                         'categoryId', s.category_id,
                         'name', c.name,
-                        'amountCents', s.amount_cents) ORDER BY s.id)
+                        'amountCents', s.amount_cents,
+                        'memo', s.memo) ORDER BY s.id)
                  FROM splits s JOIN categories c ON c.id = s.category_id
                 WHERE s.transaction_id = t.id),
               '[]'::json) AS categories

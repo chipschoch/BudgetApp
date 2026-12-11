@@ -96,3 +96,39 @@ th {
   width: 18px;
   height: 18px;
 }
+
+/* New-transaction row: looks like an editable row, not a header. */
+:host ::ng-deep table.mat-mdc-table thead tr.new-row th.mat-mdc-header-cell {
+  background-color: var(--mat-sys-surface);
+  font-weight: normal;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.new-row.hidden {
+  display: none;
+}
+
+.new-row {
+  border-bottom: 2px solid var(--mat-sys-outline-variant, #ccc);
+}
+
+.cell-input {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  color: var(--mat-sys-on-surface, inherit);
+  padding: 2px 4px;
+  border: 1px solid var(--mat-sys-outline-variant, #bbb);
+  border-radius: 3px;
+  background: var(--mat-sys-surface, #fff);
+}
+
+.cell-input:focus {
+  border-color: var(--mat-sys-primary, #1976d2);
+  outline: none;
+}
+
+.cell-input.num {
+  text-align: right;
+}

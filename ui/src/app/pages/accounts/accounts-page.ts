@@ -102,9 +102,6 @@ import { formatCents, parseDollars } from '../../core/money';
           <th mat-header-cell *matHeaderCellDef></th>
           <td mat-cell *matCellDef="let a" class="actions">
             @if (editingId !== a.id) {
-              @if (!a.isClosed) {
-                <a mat-button [routerLink]="['/transactions/new']" [queryParams]="{ account: a.id }">Add transaction</a>
-              }
               <button mat-button type="button" (click)="startRename(a)">Rename</button>
               @if (a.isClosed) {
                 <button mat-button type="button" (click)="reopen(a)">Reopen</button>

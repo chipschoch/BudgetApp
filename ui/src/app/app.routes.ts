@@ -22,10 +22,5 @@ export const routes: Routes = [
     path: 'categories',
     loadComponent: () => import('./pages/categories/categories-page').then((m) => m.CategoriesPage),
   },
-  {
-    path: 'transactions/new',
-    loadComponent: () =>
-      import('./pages/transactions/new-transaction-page').then((m) => m.NewTransactionPage),
-  },
   { path: '**', redirectTo: 'budget' },
 ];
