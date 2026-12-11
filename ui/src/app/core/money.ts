@@ -25,3 +25,11 @@ export function parseDollars(text: string): number | null {
   if (!Number.isSafeInteger(cents)) return null;
   return m[1] ? -cents : cents;
 }
+
+/** "12.34", "$1,200" -> cents, or null if blank/invalid. */
+export function parseCents(raw: string): number | null {
+  const cleaned = raw.replace(/[$,\s]/g, "");
+  if (cleaned === "") return null;
+  const n = Number(cleaned);
+  return Number.isFinite(n) ? Math.round(n * 100) : null;
+}

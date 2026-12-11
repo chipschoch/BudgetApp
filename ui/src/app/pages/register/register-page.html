@@ -1,135 +1,134 @@
-    @if (account(); as a) {
-      <div class="page-header">
-        <div>
-          <a routerLink="/accounts" class="muted">‹ Accounts</a>
-          <h1>{{ a.name }}</h1>
-          <div class="muted">
+@if (account(); as a) {
+<div class="page-header">
+    <div>
+        <a routerLink="/accounts" class="muted">‹ Accounts</a>
+        <h1>{{ a.name }}</h1>
+        <div class="muted">
             {{ typeLabel(a.type) }}
             @if (a.isClosed) {
-              · closed
+            · closed
             }
-          </div>
         </div>
-        <div class="balance" [class.neg]="a.balanceCents < 0">
-          {{ fmt(a.balanceCents) }}
-        </div>
-      </div>
+    </div>
+    <div class="balance" [class.neg]="a.balanceCents < 0">
+        {{ fmt(a.balanceCents) }}
+    </div>
+</div>
 
-      <app-add-transaction [accountId]="a.id" (saved)="onSaved()" />
-    }
+<app-add-transaction [accountId]="a.id" (saved)="onSaved()" />
+}
 
-    <div class="table-wraapper">
-        <h1>Transactions</h1>
+<div class="table-wraapper">
+    <h1>Transactions</h1>
 
-        <div class="spaced" style="justify-content: flex-end">
-          <mat-checkbox
-            name="allTime"
-            [ngModel]="allTime()"
-            (ngModelChange)="setAllTime($event)"
-            >All time</mat-checkbox
-          >
-          @if (!allTime()) {
-            <mat-form-field subscriptSizing="dynamic">
-              <mat-label>Month</mat-label>
-              <input
-                matInput
-                type="month"
-                name="filterMonth"
-                [ngModel]="month()"
-                (ngModelChange)="setMonth($event)"
-              />
-            </mat-form-field>
-          }
-        </div>
+    <div class="spaced" style="justify-content: flex-end">
+        <mat-checkbox name="allTime" [ngModel]="allTime()" (ngModelChange)="setAllTime($event)">All time</mat-checkbox>
+        @if (!allTime()) {
+        <mat-form-field subscriptSizing="dynamic">
+            <mat-label>Month</mat-label>
+            <input matInput type="month" name="filterMonth" [ngModel]="month()" (ngModelChange)="setMonth($event)" />
+        </mat-form-field>
+        }
+    </div>
 
-        <table mat-table [dataSource]="entries()">
-          <ng-container matColumnDef="date">
-            <th mat-header-cell *matHeaderCellDef class="w120">Date</th>
-            <td mat-cell *matCellDef="let e">{{ e.txnDate }}</td>
-          </ng-container>
+    <table mat-table [dataSource]="entries()">
+        <ng-container matColumnDef="date">
+            <th mat-header-cell *matHeaderCellDef class="w140">Date</th>
+            <td mat-cell *matCellDef="let e">
+                <app-inline-edit type="date" [value]="e.txnDate" [disabled]="locked(e)"
+                    (save)="saveField(e, 'txnDate', $event)" />
+            </td>
+        </ng-container>
 
-          <ng-container matColumnDef="checkNumber">
+        <ng-container matColumnDef="checkNumber">
             <th mat-header-cell *matHeaderCellDef class="num w130">Check Number</th>
-            <td mat-cell *matCellDef="let e">{{ checkNumber(e) }}</td>
-          </ng-container>
+            <td mat-cell *matCellDef="let e" class="num">
+                <app-inline-edit [value]="checkNumber(e)" [disabled]="locked(e) || e.kind !== 'normal'"
+                    (save)="saveField(e, 'checkNumber', $event)" />
+            </td>
+        </ng-container>
 
-          <ng-container matColumnDef="payee">
+        <ng-container matColumnDef="payee">
             <th mat-header-cell *matHeaderCellDef>Payee</th>
-            <td mat-cell *matCellDef="let e">{{ e.payee ?? "" }}</td>
-          </ng-container>
+            <td mat-cell *matCellDef="let e">
+                <app-inline-edit [value]="e.payee ?? ''" [disabled]="locked(e) || e.kind === 'transfer'"
+                    (save)="saveField(e, 'payee', $event)" />
+            </td>
+        </ng-container>
 
-          <ng-container matColumnDef="description">
+        <ng-container matColumnDef="description">
             <th mat-header-cell *matHeaderCellDef>Memo</th>
-            <td mat-cell *matCellDef="let e">{{ e.memo ?? "" }}</td>
-          </ng-container>
+            <td mat-cell *matCellDef="let e">
+                <app-inline-edit [value]="e.memo ?? ''" [disabled]="locked(e)" (save)="saveField(e, 'memo', $event)" />
+            </td>
+        </ng-container>
 
-          <ng-container matColumnDef="category">
+        <ng-container matColumnDef="category">
             <th mat-header-cell *matHeaderCellDef class="w180">Category</th>
-            <td mat-cell *matCellDef="let e">{{ categoryText(e) }}</td>
-          </ng-container>
+            <td mat-cell *matCellDef="let e">
+                <div class="cat-cell">
+                    @if (e.kind === 'normal' && e.categories.length <= 1) { <app-inline-edit class="grow" type="select" [options]="categoryOptions()"
+                        [value]="categoryId(e)" [display]="categoryText(e)" [disabled]="locked(e)"
+                        (save)="saveField(e, 'category', $event)" />
+                    } @else {
+                    <span class="grow" [class.link]="canSplit(e)" (click)="openSplits(e)">{{ categoryText(e) }}</span>
+                    }
+                    @if (canSplit(e)) {
+                    <button type="button" class="split-btn" aria-label="Split across categories"
+                        title="Split across categories" (click)="openSplits(e)">
+                        <mat-icon>call_split</mat-icon>
+                    </button>
+                    }
+                </div>
+            </td>
+        </ng-container>
 
-          <ng-container matColumnDef="payment">
+        <ng-container matColumnDef="payment">
             <th mat-header-cell *matHeaderCellDef class="num w120">Payment</th>
-            <td
-              mat-cell
-              *matCellDef="let e"
-              class="num">{{ payment(e) }}</td>
-          </ng-container>
+            <td mat-cell *matCellDef="let e" class="num">
+                <app-inline-edit type="number" [value]="e.totalCents < 0 ? amountValue(e) : ''" [display]="payment(e)"
+                    [disabled]="!canEditAmount(e, 'payment')" (save)="saveField(e, 'payment', $event)" />
+            </td>
+        </ng-container>
 
-          <ng-container matColumnDef="deposit">
+        <ng-container matColumnDef="deposit">
             <th mat-header-cell *matHeaderCellDef class="num w120">Deposit</th>
-            <td
-              mat-cell
-              *matCellDef="let e"
-              class="num">{{ deposit(e) }}</td>
-          </ng-container>   
+            <td mat-cell *matCellDef="let e" class="num">
+                <app-inline-edit type="number" [value]="e.totalCents > 0 ? amountValue(e) : ''" [display]="deposit(e)"
+                    [disabled]="!canEditAmount(e, 'deposit')" (save)="saveField(e, 'deposit', $event)" />
+            </td>
+        </ng-container>
 
         <ng-container matColumnDef="balance">
             <th mat-header-cell *matHeaderCellDef class="num w120">Balance</th>
-            <td
-              mat-cell
-              *matCellDef="let e"
-              class="num" [class.neg]="e.balanceCents < 0">{{ balance(e) }}</td>
-          </ng-container>  
+            <td mat-cell *matCellDef="let e" class="num" [class.neg]="e.balanceCents < 0">{{ balance(e) }}</td>
+        </ng-container>
 
-          <ng-container matColumnDef="status">
+        <ng-container matColumnDef="status">
             <th mat-header-cell *matHeaderCellDef class="w80">Status</th>
             <td mat-cell *matCellDef="let e">
-              <button
-                mat-icon-button
-                type="button"
-                (click)="toggleCleared(e)"
-                [disabled]="e.cleared === 'reconciled'"
-                [attr.aria-label]="e.cleared"
-                [attr.title]="e.cleared"
-              >
-                <mat-icon>{{ clearedIcon(e) }}</mat-icon>
-              </button>
+                <button mat-icon-button type="button" (click)="toggleCleared(e)" [disabled]="e.cleared === 'reconciled'"
+                    [attr.aria-label]="e.cleared" [attr.title]="e.cleared">
+                    <mat-icon>{{ clearedIcon(e) }}</mat-icon>
+                </button>
             </td>
-          </ng-container>
+        </ng-container>
 
-          <ng-container matColumnDef="actions">
+        <ng-container matColumnDef="actions">
             <th mat-header-cell *matHeaderCellDef class="w60"></th>
             <td mat-cell *matCellDef="let e" class="actions">
-              <button
-                mat-icon-button
-                type="button"
-                class="danger"
-                (click)="remove(e)"
-                aria-label="Delete"
-              >
-                <mat-icon>delete</mat-icon>
-              </button>
+                <button mat-icon-button type="button" class="danger" (click)="remove(e)" aria-label="Delete">
+                    <mat-icon>delete</mat-icon>
+                </button>
             </td>
-          </ng-container>
+        </ng-container>
 
-          <tr mat-header-row *matHeaderRowDef="columns"></tr>
-          <tr mat-row *matRowDef="let row; columns: columns"></tr>
-          <tr class="mat-row" *matNoDataRow>
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+        <tr class="mat-row" *matNoDataRow>
             <td class="mat-cell muted" [attr.colspan]="columns.length">
-              No transactions{{ allTime() ? "" : " in " + label(month()) }}.
+                No transactions{{ allTime() ? "" : " in " + label(month()) }}.
             </td>
-          </tr>
-        </table>
-    </div>
-
+        </tr>
+    </table>
+</div>

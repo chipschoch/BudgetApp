@@ -1,4 +1,5 @@
-import { Component, inject, signal } from "@angular/core";
+import { Component, inject, signal, computed } from "@angular/core";
+import { MatDialog, MatDialogModule } from "@angular/material/dialog";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormsModule } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
@@ -19,9 +20,20 @@ import {
   RegisterEntry,
 } from "../../core/api.models";
 import { currentMonth, monthLabel } from "../../core/dates";
-import { formatCents } from "../../core/money";
+import { formatCents, parseCents } from "../../core/money";
 import { UiService } from "../../core/ui.service";
 import { AddTransaction } from "../../shared/add-transaction";
+import { InlineEdit } from "../../shared/inline-edit";
+import { SplitDialog, SplitDialogData, SplitResult } from "./split-dialog";
+
+type EditField =
+  | "txnDate"
+  | "checkNumber"
+  | "payee"
+  | "memo"
+  | "category"
+  | "payment"
+  | "deposit";
 
 @Component({
   selector: "app-register-page",
@@ -36,6 +48,7 @@ import { AddTransaction } from "../../shared/add-transaction";
     MatInputModule,
     MatTableModule,
     AddTransaction,
+    InlineEdit,
   ],
   templateUrl: "./register-page.html",
   styleUrls: ["./register-page.scss"],
@@ -44,7 +57,17 @@ export class RegisterPage {
   private readonly api = inject(ApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly ui = inject(UiService);
+  private readonly dialog = inject(MatDialog);
 
+  // ---- Inline editing ------------------------------------------------------
+
+  readonly categories = signal<{ id: number; name: string }[]>([]);
+  readonly categoryOptions = computed(() =>
+    this.categories().map((c) => ({ value: String(c.id), label: c.name })),
+  );
+  private readonly activeCategories = computed(() =>
+    this.categories().filter((c) => c.isActive),
+  );
   readonly fmt = formatCents;
   readonly label = monthLabel;
   readonly columns = [
@@ -72,6 +95,10 @@ export class RegisterPage {
       this.accountId = Number(params.get("id"));
       void this.reload();
     });
+
+    firstValueFrom(this.api.getCategories())
+      .then((c) => this.categories.set(c))
+      .catch((e) => this.ui.error(errorMessage(e)));
   }
 
   typeLabel(type: string): string {
@@ -140,11 +167,156 @@ export class RegisterPage {
   deposit(e: RegisterEntry): string {
     return e.totalCents > 0 ? this.fmt(Math.abs(e.totalCents)) : "";
   }
-  
+
   balance(e: RegisterEntry): string {
     return this.fmt(e.balanceCents ?? 0);
   }
 
+  locked(e: RegisterEntry): boolean {
+    return e.cleared === "reconciled";
+  }
+
+  amountValue(e: RegisterEntry): string {
+    return (Math.abs(e.totalCents) / 100).toFixed(2);
+  }
+
+  categoryId(e: RegisterEntry): string {
+    return String(e.categories[0]?.categoryId ?? "");
+  }
+
+  // ---- Inline editing ------------------------------------------------------
+
+  /** Purchase spread over 2+ categories: edit it in the split dialog. */
+  isSplit(e: RegisterEntry): boolean {
+    return e.kind === "normal" && e.categories.length > 1;
+  }
+
+  canSplit(e: RegisterEntry): boolean {
+    return e.kind === "normal" && !this.locked(e);
+  }
+
+  canEditAmount(e: RegisterEntry, column: "payment" | "deposit"): boolean {
+    if (this.locked(e) || this.isSplit(e)) return false;
+    return column === "payment" ? e.totalCents <= 0 : e.totalCents >= 0;
+  }
+
+  /** Split transactions (2+ categories) can't be edited as a single select. */
+  canEditCategory(e: RegisterEntry): boolean {
+    return e.kind !== "transfer" && e.categories.length <= 1;
+  }
+
+  private buildPatch(
+    e: RegisterEntry,
+    field: EditField,
+    raw: string,
+  ): Record<string, unknown> | null {
+    const text = raw.trim();
+    switch (field) {
+      case "txnDate":
+        return text ? { txnDate: text } : null;
+      case "checkNumber":
+        return { checkNumber: text || null };
+      case "payee":
+        return { payee: text || null };
+      case "memo":
+        return { memo: text || null };
+
+      case "category": {
+        // Single-split purchase: replace its one split.
+        const memo = e.categories[0]?.memo ?? null;
+        return {
+          splits: [
+            { categoryId: Number(text), amountCents: e.totalCents, memo },
+          ],
+        };
+      }
+
+      case "payment":
+      case "deposit": {
+        const cents = parseCents(text);
+        if (cents === null || cents === 0) {
+          this.ui.error("Enter a valid amount.");
+          return null;
+        }
+        const abs = Math.abs(cents);
+        if (e.kind === "transfer") return { amountCents: abs }; // server flips the sign per half
+        const totalCents = field === "payment" ? -abs : abs;
+        if (e.kind === "deposit") return { totalCents }; // server re-allocates
+        // Purchase with one split: keep total and split in step.
+        const first = e.categories[0];
+        return {
+          totalCents,
+          splits: [
+            {
+              categoryId: first.categoryId,
+              amountCents: totalCents,
+              memo: first.memo ?? null,
+            },
+          ],
+        };
+      }
+    }
+  }
+
+  private async update(
+    e: RegisterEntry,
+    patch: Record<string, unknown>,
+  ): Promise<void> {
+    switch (e.kind) {
+      case "normal":
+        await firstValueFrom(this.api.updatePurchase(e.id, patch));
+        break;
+      case "deposit":
+        await firstValueFrom(this.api.updateDeposit(e.id, patch));
+        break;
+      case "transfer":
+        if (!e.transferId) throw new Error("This transfer has no transfer id");
+        await firstValueFrom(this.api.updateTransfer(e.transferId, patch));
+        break;
+    }
+  }
+
+  async saveField(
+    e: RegisterEntry,
+    field: EditField,
+    raw: string,
+  ): Promise<void> {
+    const patch = this.buildPatch(e, field, raw);
+    if (!patch) return;
+    await this.act(() => this.update(e, patch));
+  }
+
+  async openSplits(e: RegisterEntry): Promise<void> {
+    if (!this.canSplit(e)) return;
+    const sign = e.totalCents > 0 ? 1 : -1;
+
+    const ref = this.dialog.open<SplitDialog, SplitDialogData, SplitResult[]>(
+      SplitDialog,
+      {
+        width: "640px",
+        data: {
+          originalCents: Math.abs(e.totalCents),
+          categories: this.activeCategories(),
+          rows: e.categories.map((c) => ({
+            categoryId: c.categoryId,
+            cents: Math.abs(c.amountCents),
+            memo: c.memo ?? null,
+          })),
+        },
+      },
+    );
+
+    const result = await firstValueFrom(ref.afterClosed());
+    if (!result) return;
+
+    const splits = result.map((r) => ({
+      categoryId: r.categoryId,
+      amountCents: sign * r.cents,
+      memo: r.memo,
+    }));
+    const totalCents = splits.reduce((s, r) => s + r.amountCents, 0);
+    await this.act(() => this.update(e, { totalCents, splits }));
+  }
   categoryText(e: RegisterEntry): string {
     if (e.kind === "transfer") return "";
     return e.categories.map((c) => c.name).join(", ");
