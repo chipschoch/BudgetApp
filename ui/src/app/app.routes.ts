@@ -11,12 +11,20 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/plan/plan-editor-page').then((m) => m.PlanEditorPage),
   },
   {
+    // Accounts panel on the left; the selected account's register on the right.
     path: 'accounts',
     loadComponent: () => import('./pages/accounts/accounts-page').then((m) => m.AccountsPage),
-  },
-  {
-    path: 'accounts/:id',
-    loadComponent: () => import('./pages/register/register-page').then((m) => m.RegisterPage),
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        loadComponent: () => import('./pages/accounts/accounts-page').then((m) => m.AccountsHome),
+      },
+      {
+        path: ':id',
+        loadComponent: () => import('./pages/register/register-page').then((m) => m.RegisterPage),
+      },
+    ],
   },
   {
     path: 'categories',

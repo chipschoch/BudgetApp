@@ -142,7 +142,7 @@ table[mat-table] {
 
 
 :root {
-  --table-header-background: #a1a2a6;
+  --table-header-background: #cccccc;
   --add-transaction-background-color: #C5D3E7;
 
   @include mat.table-overrides((

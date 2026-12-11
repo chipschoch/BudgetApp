@@ -1,7 +1,6 @@
-@if (account(); as a) {
+@if (current(); as a) {
 <div class="page-header">
     <div>
-        <a routerLink="/accounts" class="muted">‹ Accounts</a>
         <h1>{{ a.name }}</h1>
         <div class="muted">
             {{ typeLabel(a.type) }}
@@ -29,6 +28,7 @@
         }
     </div>
 
+    <div class="table-scroll">
     <table mat-table [dataSource]="entries()">
         <ng-container matColumnDef="date">
             <th mat-header-cell *matHeaderCellDef class="w140">Date</th>
@@ -225,8 +225,8 @@
             </th>
         </ng-container>
 
-        <tr mat-header-row *matHeaderRowDef="columns"></tr>
-        <tr mat-header-row *matHeaderRowDef="newColumns" class="new-row" [class.hidden]="!canAdd()"></tr>
+        <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+        <tr mat-header-row *matHeaderRowDef="newColumns; sticky: true" class="new-row" [class.hidden]="!canAdd()"></tr>
         <tr mat-row *matRowDef="let row; columns: columns"></tr>
         <tr class="mat-row" *matNoDataRow>
             <td class="mat-cell muted" [attr.colspan]="columns.length">
@@ -234,4 +234,5 @@
             </td>
         </tr>
     </table>
+    </div>
 </div>

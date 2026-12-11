@@ -17,11 +17,17 @@
   background-color: var(--mat-sys-surface-variant);
 }
 
+/* Only the rows scroll; both header rows stay pinned (sticky). */
+.table-scroll {
+  max-height: 60vh;
+  overflow: auto;
+  border: 1px solid #cccccc;
+  margin-top: 24px;
+}
+
 table {
   width: 100%;
   table-layout: fixed;
-  border: 1px solid #cccccc;
-  margin-top: 24px;
 
   thead {
     tr {
@@ -99,7 +105,7 @@ th {
 
 /* New-transaction row: looks like an editable row, not a header. */
 :host ::ng-deep table.mat-mdc-table thead tr.new-row th.mat-mdc-header-cell {
-  background-color: var(--mat-sys-surface);
+  background-color: #c5d3e7;
   font-weight: normal;
   padding-top: 4px;
   padding-bottom: 4px;

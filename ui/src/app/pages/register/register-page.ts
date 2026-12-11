@@ -9,8 +9,9 @@ import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatIconModule } from "@angular/material/icon";
 import { MatInputModule } from "@angular/material/input";
 import { MatTableModule } from "@angular/material/table";
-import { ActivatedRoute, RouterLink } from "@angular/router";
+import { ActivatedRoute } from "@angular/router";
 import { firstValueFrom } from "rxjs";
+import { AccountsStore } from "../../core/accounts.store";
 import { ApiService } from "../../core/api.service";
 import { errorMessage } from "../../core/api-error.interceptor";
 import {
@@ -70,7 +71,6 @@ type EditField =
   selector: "app-register-page",
   imports: [
     FormsModule,
-    RouterLink,
     MatButtonModule,
     MatCardModule,
     MatCheckboxModule,
@@ -88,6 +88,7 @@ export class RegisterPage {
   private readonly route = inject(ActivatedRoute);
   private readonly ui = inject(UiService);
   private readonly dialog = inject(MatDialog);
+  private readonly accountsStore = inject(AccountsStore);
 
   // ---- Inline editing ------------------------------------------------------
 
@@ -115,14 +116,15 @@ export class RegisterPage {
   /** Second header row: one "new-*" cell per column. */
   readonly newColumns = this.columns.map((c) => `new-${c}`);
 
-  /** Open accounts, for the new row's transfer targets. */
-  readonly openAccounts = signal<Account[]>([]);
+  /** Open accounts other than this one, for the new row's transfer targets. */
   readonly transferAccounts = computed(() =>
-    this.openAccounts().filter((a) => a.id !== this.accountId()),
+    this.accountsStore
+      .accounts()
+      .filter((a) => !a.isClosed && a.id !== this.accountId()),
   );
   /** New transactions can only go on an open account. */
   readonly canAdd = computed(() => {
-    const a = this.account();
+    const a = this.current();
     return !!a && !a.isClosed;
   });
   draft: Draft = emptyDraft();
@@ -131,6 +133,12 @@ export class RegisterPage {
   readonly accountId = signal(0);
 
   readonly account = signal<Account | null>(null);
+  /** Prefer the shared list's copy, so renames/closes in the panel show here. */
+  readonly current = computed(
+    () =>
+      this.accountsStore.accounts().find((a) => a.id === this.accountId()) ??
+      this.account(),
+  );
   readonly entries = signal<RegisterEntry[]>([]);
   readonly month = signal(currentMonth());
   readonly allTime = signal(false);
@@ -144,10 +152,6 @@ export class RegisterPage {
 
     firstValueFrom(this.api.getCategories())
       .then((c) => this.categories.set(c))
-      .catch((e) => this.ui.error(errorMessage(e)));
-
-    firstValueFrom(this.api.getAccounts(false))
-      .then((a) => this.openAccounts.set(a))
       .catch((e) => this.ui.error(errorMessage(e)));
   }
 
@@ -432,6 +436,7 @@ export class RegisterPage {
       this.draft = emptyDraft(this.draft.date); // keep the date for the next entry
       this.ui.ok(message);
       await this.reload();
+      void this.accountsStore.load();
     } catch (e) {
       this.ui.error(errorMessage(e));
     } finally {
@@ -504,6 +509,7 @@ export class RegisterPage {
     try {
       await fn();
       await this.reload();
+      void this.accountsStore.load();
     } catch (e) {
       this.ui.error(errorMessage(e));
     }
