@@ -1,0 +1,62 @@
+@use "@angular/material" as mat;
+
+/* Inside your component's CSS/SCSS */
+:host ::ng-deep table.mat-mdc-table thead th.mat-mdc-header-cell {
+  background-color: var(--table-header-background);
+}
+
+.odd {
+  @include mat.table-overrides(
+    (
+      background-color: #ccc,
+    )
+  );
+}
+
+:host ::ng-deep .mat-mdc-row:nth-child(odd) {
+  background-color: var(--mat-sys-surface-variant);
+}
+
+table {
+  width: 100%;
+  table-layout: fixed;
+  border: 1px solid #cccccc;
+  margin-top: 24px;
+
+  thead {
+    tr {
+        background-color: var(--table-header-background, red);
+    }
+  }
+}
+
+td,
+th {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.w60 {
+  width: 60px;
+}
+
+.w80 {
+  width: 80px;
+}
+
+.w100 {
+  width: min(100px, 8vw);
+}
+
+.w120 {
+  width: min(120px, 8vw);
+}
+
+.w130 {
+  width: min(130px, 9vw);
+}
+
+.w180 {
+  width: min(180px, 10vw);
+}

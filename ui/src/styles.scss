@@ -1,0 +1,152 @@
+@use '@angular/material' as mat;
+
+// Material 3 theme. color-scheme lets it follow the OS light/dark setting.
+html {
+  color-scheme: light dark;
+  @include mat.theme(
+    (
+      color: (
+        theme-type: color-scheme,
+        primary: mat.$azure-palette,
+        tertiary: mat.$cyan-palette,
+      ),
+      typography: Roboto,
+      density: 0,
+    )
+  );
+}
+
+body {
+  margin: 0;
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+}
+
+a { color: var(--mat-sys-primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+a[mat-button], a[mat-flat-button], a[mat-stroked-button] { text-decoration: none; }
+
+h1 { font: var(--mat-sys-headline-small); margin: 0; }
+
+// ---- Shell ------------------------------------------------------------------
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  gap: 8px;
+
+  .brand { font: var(--mat-sys-title-large); margin-right: 16px; }
+  nav { display: flex; gap: 4px; }
+  .spacer { flex: 1 1 auto; }
+  a.active-link { background: var(--mat-sys-secondary-container); }
+}
+
+.content { max-width: 1600px; margin: 0 auto; padding: 24px; }
+
+// ---- Layout helpers -----------------------------------------------------------
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+mat-card { margin-bottom: 16px; }
+mat-card-content { padding-top: 8px; }
+
+.spaced { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 4px 16px;
+  align-items: start;
+
+  mat-form-field { width: 100%; }
+  .wide { grid-column: 1 / -1; }
+  .check { align-self: center; }
+}
+
+.split-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  mat-form-field { flex: 1; }
+}
+
+.tab-body { padding-top: 16px; }
+
+.list-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+// ---- Text and numbers -----------------------------------------------------------
+
+.muted { color: var(--mat-sys-on-surface-variant); }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.neg { color: var(--mat-sys-error); }
+.balance { font: var(--mat-sys-headline-medium); }
+.danger { color: var(--mat-sys-error) !important; }
+.actions { white-space: nowrap; text-align: right; }
+
+.tag {
+  display: inline-block;
+  font: var(--mat-sys-label-small);
+  padding: 0 8px;
+  margin-left: 8px;
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: 999px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// ---- Tables ---------------------------------------------------------------------
+
+table[mat-table] {
+  width: 100%;
+  background: transparent;
+
+  th.num, td.num { text-align: right; }
+  tr.dim td { opacity: 0.6; }
+  td.mat-mdc-footer-cell { font-weight: 500; }
+  .cell-field { width: 100%; min-width: 140px; }
+  .progress-cell { width: 140px; }
+}
+
+// ---- Inline messages ----------------------------------------------------------------
+
+.banner {
+  padding: 12px 16px;
+  border-radius: 12px;
+  margin-bottom: 16px;
+  &.ok { background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); }
+  &.warn { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+  &.error { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
+}
+
+// Snackbar used for errors (see UiService)
+.snack-error {
+  --mat-snack-bar-container-color: var(--mat-sys-error-container);
+  --mat-snack-bar-supporting-text-color: var(--mat-sys-on-error-container);
+  --mat-snack-bar-button-color: var(--mat-sys-on-error-container);
+}
+
+
+:root {
+  --table-header-background: #a1a2a6;
+  
+  @include mat.table-overrides((
+    background-color: #ccc,
+    header-container-height: 36px,
+    row-item-container-height: 24px,
+  ));
+}

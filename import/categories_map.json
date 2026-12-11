@@ -1,0 +1,25 @@
+{
+    "table": "categories",
+    "columns": [
+        {
+            "index": 0,
+            "column_name": "name",
+            "is_currency": false
+        },
+        {
+            "column_name": "is_active",
+            "is_currency": false,
+            "value": true
+        }
+    ],
+    "batchSize": 500,
+    "failOnInvalidRow": false,
+    "parseOptions": {
+        "bom": true,
+        "columns": true,
+        "skip_empty_lines": true,
+        "skip_records_with_empty_values": true,
+        "relax_column_count": true,
+        "trim": true
+    }
+}
