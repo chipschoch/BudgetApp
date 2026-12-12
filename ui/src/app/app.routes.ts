@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'budget' },
+  { path: '', pathMatch: 'full', redirectTo: 'accounts' },
   {
     path: 'budget',
     loadComponent: () => import('./pages/budget/budget-page').then((m) => m.BudgetPage),

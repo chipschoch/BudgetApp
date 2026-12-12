@@ -108,7 +108,7 @@ export class RegisterPage {
   );
   readonly fmt = formatCents;
   readonly label = monthLabel;
-  readonly columns = [
+  readonly allColumns = [
     "date",
     "checkNumber",
     "payee",
@@ -121,6 +121,12 @@ export class RegisterPage {
     "actions",
   ];
 
+  // Check number only shows for checking accounts
+  readonly columns = computed(() =>
+    this.current()?.type === "checking"
+      ? this.allColumns
+      : this.allColumns.filter((c) => c != "checkNumber"),
+  );
   readonly dateRangelabels = DATE_RANGE_LABELS;
   readonly dateRanges = DATE_RANGES;
   readonly clearedStatusLabels = ClearedStatusLabels;
@@ -130,7 +136,7 @@ export class RegisterPage {
 
   /** Second header row: one "new-*" cell per column. */
   readonly filter = ["filters"];
-  readonly newColumns = this.columns.map((c) => `new-${c}`);
+  readonly newColumns = computed(() => this.columns().map((c) => `new-${c}`));
 
   /** Open accounts other than this one, for the new row's transfer targets. */
   readonly transferAccounts = computed(() =>

@@ -213,5 +213,9 @@ export class AccountsPage implements OnInit {
 @Component({
   selector: 'app-accounts-home',
   template: `<p class="muted">Select an account on the left to see its register.</p>`,
+  styles: `p {     
+    padding: 8px;
+    font-weight: 500;
+  }`
 })
 export class AccountsHome {}
