@@ -141,6 +141,10 @@ import { AccountDialog, AccountDialogData } from './account-dialog';
     .more { flex: none; }
     .empty { padding: 8px 16px; }
     .panel-footer { padding: 4px 8px; border-top: 1px solid var(--mat-sys-outline-variant, #ccc); }
+    section {
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    }
   `,
 })
 export class AccountsPage implements OnInit {

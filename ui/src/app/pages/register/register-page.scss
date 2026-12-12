@@ -17,12 +17,37 @@
   background-color: var(--mat-sys-surface-variant);
 }
 
+.heading {
+  background-color: var(--table-header-background);
+  display: flex;
+  height: 48px;
+  align-items: center;
+  padding-left: 16px;
+  margin-bottom: 4px;
+  span {
+    font-size: 1rem;
+    font-weight: 500;
+  }
+}
+
+.filter-wrapper {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 8px;
+  background-color: #6a6c6b;
+
+  select {
+    max-width: min(150px, 10vw);
+  }
+}
+
 /* Only the rows scroll; both header rows stay pinned (sticky). */
 .table-scroll {
   max-height: 60vh;
   overflow: auto;
   border: 1px solid #cccccc;
-  margin-top: 24px;
+  //   margin-top: 24px;
 }
 
 table {

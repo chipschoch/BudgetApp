@@ -1,4 +1,4 @@
-@if (current(); as a) {
+<!-- @if (current(); as a) {
 <div class="page-header">
     <div>
         <h1>{{ a.name }}</h1>
@@ -13,226 +13,325 @@
         {{ fmt(a.balanceCents) }}
     </div>
 </div>
-}
+} -->
 
-<div class="table-wraapper">
-    <h1>Transactions</h1>
-
-    <div class="spaced" style="justify-content: flex-end">
-        <mat-checkbox name="allTime" [ngModel]="allTime()" (ngModelChange)="setAllTime($event)">All time</mat-checkbox>
-        @if (!allTime()) {
-        <mat-form-field subscriptSizing="dynamic">
-            <mat-label>Month</mat-label>
-            <input matInput type="month" name="filterMonth" [ngModel]="month()" (ngModelChange)="setMonth($event)" />
-        </mat-form-field>
-        }
+<div class="table-wrapper">
+    <div role="heading" class="heading">
+        <span>Transactions</span>
     </div>
 
+    <div class="filter-wrapper">
+        <select class="cell-input grow" aria-label="New transaction category" [(ngModel)]="registerQuery.range"
+            (ngModelChange)="onFilterChange()">
+            <option value="" disabled>Date…</option>
+            @for (range of dateRanges; track range) {
+                <option [value]="range">{{ dateRangelabels[range] }}</option>
+            }
+        </select>
+
+        <select class="cell-input grow" aria-label="New transaction category" [(ngModel)]="registerQuery.kind"
+            (ngModelChange)="onFilterChange()">
+            <option value="" disabled>Type...</option>
+            @for (kind of txnKind; track kind) {
+                <option [value]="kind">{{ txnKindLabel[kind] }}</option>
+            }            
+        </select>
+
+        <select class="cell-input grow" aria-label="New transaction category" [(ngModel)]="filterStatus"
+            (ngModelChange)="onFilterChange()">
+            <option value="" disabled>Status...</option>
+            @for (status of clearedStatus; track status) {
+                <option [value]="status">{{ clearedStatusLabels[status] }}</option>
+            }              
+            <!-- <option value="status-all">All</option>
+            <option value="status-uncategorized">Uncategorized</option>
+            <option value="status-unreconciled">Unreconciled</option>
+            <option value="status-cleared">Cleared</option>
+                <option value="status-uncleared">Uncleared</option> -->
+        </select>                        
+    </div>
     <div class="table-scroll">
-    <table mat-table [dataSource]="entries()">
-        <ng-container matColumnDef="date">
-            <th mat-header-cell *matHeaderCellDef class="w140">Date</th>
-            <td mat-cell *matCellDef="let e">
-                <app-inline-edit type="date" [value]="e.txnDate" [disabled]="locked(e)"
-                    (save)="saveField(e, 'txnDate', $event)" />
-            </td>
-        </ng-container>
+        <table mat-table [dataSource]="entries()">
+            <ng-container matColumnDef="date">
+                <th mat-header-cell *matHeaderCellDef class="w140">Date</th>
+                <td mat-cell *matCellDef="let e">
+                    <app-inline-edit type="date" [value]="e.txnDate" [disabled]="locked(e)"
+                        (save)="saveField(e, 'txnDate', $event)" />
+                </td>
+            </ng-container>
 
-        <ng-container matColumnDef="checkNumber">
-            <th mat-header-cell *matHeaderCellDef class="num w130">Check Number</th>
-            <td mat-cell *matCellDef="let e" class="num">
-                <app-inline-edit [value]="checkNumber(e)" [disabled]="locked(e) || e.kind !== 'normal'"
-                    (save)="saveField(e, 'checkNumber', $event)" />
-            </td>
-        </ng-container>
+            <ng-container matColumnDef="checkNumber">
+                <th mat-header-cell *matHeaderCellDef class="num w130">Check Number</th>
+                <td mat-cell *matCellDef="let e" class="num">
+                    <app-inline-edit [value]="checkNumber(e)" [disabled]="locked(e) || e.kind !== 'normal'"
+                        (save)="saveField(e, 'checkNumber', $event)" />
+                </td>
+            </ng-container>
 
-        <ng-container matColumnDef="payee">
-            <th mat-header-cell *matHeaderCellDef>Payee</th>
-            <td mat-cell *matCellDef="let e">
-                <app-inline-edit [value]="e.payee ?? ''" [disabled]="locked(e) || e.kind === 'transfer'"
-                    (save)="saveField(e, 'payee', $event)" />
-            </td>
-        </ng-container>
+            <ng-container matColumnDef="payee">
+                <th mat-header-cell *matHeaderCellDef>Payee</th>
+                <td mat-cell *matCellDef="let e">
+                    <app-inline-edit [value]="e.payee ?? ''" [disabled]="locked(e) || e.kind === 'transfer'"
+                        (save)="saveField(e, 'payee', $event)" />
+                </td>
+            </ng-container>
 
-        <ng-container matColumnDef="description">
-            <th mat-header-cell *matHeaderCellDef>Memo</th>
-            <td mat-cell *matCellDef="let e">
-                <app-inline-edit [value]="e.memo ?? ''" [disabled]="locked(e)" (save)="saveField(e, 'memo', $event)" />
-            </td>
-        </ng-container>
+            <ng-container matColumnDef="description">
+                <th mat-header-cell *matHeaderCellDef>Memo</th>
+                <td mat-cell *matCellDef="let e">
+                    <app-inline-edit [value]="e.memo ?? ''" [disabled]="locked(e)"
+                        (save)="saveField(e, 'memo', $event)" />
+                </td>
+            </ng-container>
 
-        <ng-container matColumnDef="category">
-            <th mat-header-cell *matHeaderCellDef class="w180">Category</th>
-            <td mat-cell *matCellDef="let e">
-                <div class="cat-cell">
-                    @if (e.kind === 'normal' && e.categories.length <= 1) { <app-inline-edit class="grow" type="select" [options]="categoryOptions()"
-                        [value]="categoryId(e)" [display]="categoryText(e)" [disabled]="locked(e)"
-                        (save)="saveField(e, 'category', $event)" />
-                    } @else {
-                    <span class="grow" [class.link]="canSplit(e)" (click)="openSplits(e)">{{ categoryText(e) }}</span>
-                    }
-                    @if (canSplit(e)) {
-                    <button type="button" class="split-btn" aria-label="Split across categories"
-                        title="Split across categories" (click)="openSplits(e)">
-                        <mat-icon>call_split</mat-icon>
-                    </button>
-                    }
-                </div>
-            </td>
-        </ng-container>
-
-        <ng-container matColumnDef="payment">
-            <th mat-header-cell *matHeaderCellDef class="num w120">Payment</th>
-            <td mat-cell *matCellDef="let e" class="num">
-                <app-inline-edit type="number" [value]="e.totalCents < 0 ? amountValue(e) : ''" [display]="payment(e)"
-                    [disabled]="!canEditAmount(e, 'payment')" (save)="saveField(e, 'payment', $event)" />
-            </td>
-        </ng-container>
-
-        <ng-container matColumnDef="deposit">
-            <th mat-header-cell *matHeaderCellDef class="num w120">Deposit</th>
-            <td mat-cell *matCellDef="let e" class="num">
-                <app-inline-edit type="number" [value]="e.totalCents > 0 ? amountValue(e) : ''" [display]="deposit(e)"
-                    [disabled]="!canEditAmount(e, 'deposit')" (save)="saveField(e, 'deposit', $event)" />
-            </td>
-        </ng-container>
-
-        <ng-container matColumnDef="balance">
-            <th mat-header-cell *matHeaderCellDef class="num w120">Balance</th>
-            <td mat-cell *matCellDef="let e" class="num" [class.neg]="e.balanceCents < 0">{{ balance(e) }}</td>
-        </ng-container>
-
-        <ng-container matColumnDef="status">
-            <th mat-header-cell *matHeaderCellDef class="w80">Status</th>
-            <td mat-cell *matCellDef="let e">
-                <button mat-icon-button type="button" (click)="toggleCleared(e)" [disabled]="e.cleared === 'reconciled'"
-                    [attr.aria-label]="e.cleared" [attr.title]="e.cleared">
-                    <mat-icon>{{ clearedIcon(e) }}</mat-icon>
-                </button>
-            </td>
-        </ng-container>
-
-        <ng-container matColumnDef="actions">
-            <th mat-header-cell *matHeaderCellDef class="w60"></th>
-            <td mat-cell *matCellDef="let e" class="actions">
-                <button mat-icon-button type="button" class="danger" (click)="remove(e)" aria-label="Delete">
-                    <mat-icon>delete</mat-icon>
-                </button>
-            </td>
-        </ng-container>
-
-        <!-- ---- New transaction row (second header row) ---- -->
-        <ng-container matColumnDef="new-date">
-            <th mat-header-cell *matHeaderCellDef class="new-cell">
-                <input class="cell-input" type="date" aria-label="New transaction date" [(ngModel)]="draft.date"
-                    (keydown.enter)="saveNew()" />
-            </th>
-        </ng-container>
-
-        <ng-container matColumnDef="new-checkNumber">
-            <th mat-header-cell *matHeaderCellDef class="new-cell">
-                <input class="cell-input" aria-label="New transaction check number" placeholder="Check #"
-                    [(ngModel)]="draft.checkNumber" [disabled]="draft.target.startsWith('t:')"
-                    (keydown.enter)="saveNew()" />
-            </th>
-        </ng-container>
-
-        <ng-container matColumnDef="new-payee">
-            <th mat-header-cell *matHeaderCellDef class="new-cell">
-                <input class="cell-input" aria-label="New transaction payee" placeholder="Payee"
-                    [(ngModel)]="draft.payee" (keydown.enter)="saveNew()" />
-            </th>
-        </ng-container>
-
-        <ng-container matColumnDef="new-description">
-            <th mat-header-cell *matHeaderCellDef class="new-cell">
-                <input class="cell-input" aria-label="New transaction memo" placeholder="Memo"
-                    [(ngModel)]="draft.memo" (keydown.enter)="saveNew()" />
-            </th>
-        </ng-container>
-
-        <ng-container matColumnDef="new-category">
-            <th mat-header-cell *matHeaderCellDef class="new-cell">
-                <div class="cat-cell">
-                    <select class="cell-input grow" aria-label="New transaction category" [(ngModel)]="draft.target"
-                        (ngModelChange)="onDraftTargetChange()">
-                        <option value="" disabled>Category…</option>
-                        @if (draft.splits.length) {
-                        <option value="split">Split: {{ draftSplitText() }}</option>
+            <ng-container matColumnDef="category">
+                <th mat-header-cell *matHeaderCellDef class="w180">Category</th>
+                <td mat-cell *matCellDef="let e">
+                    <div class="cat-cell">
+                        @if (e.kind === 'normal' && e.categories.length
+                        <= 1) { <app-inline-edit class="grow" type="select" [options]="categoryOptions()"
+                            [value]="categoryId(e)" [display]="categoryText(e)" [disabled]="locked(e)"
+                            (save)="saveField(e, 'category', $event)" />
+                        } @else {
+                        <span class="grow" [class.link]="canSplit(e)" (click)="openSplits(e)">{{ categoryText(e)
+                            }}</span>
                         }
-                        <optgroup label="Categories">
-                            @for (c of activeCategories(); track c.id) {
-                            <option [value]="'c:' + c.id">{{ c.name }}</option>
-                            }
-                        </optgroup>
-                        @if (transferAccounts().length) {
-                        <optgroup label="Transfer">
-                            @for (o of transferAccounts(); track o.id) {
-                            <option [value]="'t:' + o.id">[{{ o.name }}]</option>
-                            }
-                        </optgroup>
+                        @if (canSplit(e)) {
+                        <button type="button" class="split-btn" aria-label="Split across categories"
+                            title="Split across categories" (click)="openSplits(e)">
+                            <mat-icon>call_split</mat-icon>
+                        </button>
                         }
-                        <optgroup label="Deposit">
-                            <option value="deposit">Deposit (allocate by plan)</option>
-                        </optgroup>
-                    </select>
-                    @if (!draft.target.startsWith('t:') && draft.target !== 'deposit') {
-                    <button type="button" class="split-btn" aria-label="Split across categories"
-                        title="Split across categories" (click)="openDraftSplits()">
-                        <mat-icon>call_split</mat-icon>
+                    </div>
+                </td>
+            </ng-container>
+
+            <ng-container matColumnDef="payment">
+                <th mat-header-cell *matHeaderCellDef class="num w120">Payment</th>
+                <td mat-cell *matCellDef="let e" class="num">
+                    <app-inline-edit type="number" [value]="e.totalCents < 0 ? amountValue(e) : ''"
+                        [display]="payment(e)" [disabled]="!canEditAmount(e, 'payment')"
+                        (save)="saveField(e, 'payment', $event)" />
+                </td>
+            </ng-container>
+
+            <ng-container matColumnDef="deposit">
+                <th mat-header-cell *matHeaderCellDef class="num w120">Deposit</th>
+                <td mat-cell *matCellDef="let e" class="num">
+                    <app-inline-edit type="number" [value]="e.totalCents > 0 ? amountValue(e) : ''"
+                        [display]="deposit(e)" [disabled]="!canEditAmount(e, 'deposit')"
+                        (save)="saveField(e, 'deposit', $event)" />
+                </td>
+            </ng-container>
+
+            <ng-container matColumnDef="balance">
+                <th mat-header-cell *matHeaderCellDef class="num w120">Balance</th>
+                <td mat-cell *matCellDef="let e" class="num" [class.neg]="e.balanceCents < 0">{{ balance(e) }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="status">
+                <th mat-header-cell *matHeaderCellDef class="w80">Status</th>
+                <td mat-cell *matCellDef="let e">
+                    <button mat-icon-button type="button" (click)="toggleCleared(e)"
+                        [disabled]="e.cleared === 'reconciled'" [attr.aria-label]="e.cleared" [attr.title]="e.cleared">
+                        <mat-icon>{{ clearedIcon(e) }}</mat-icon>
                     </button>
-                    }
-                </div>
-            </th>
-        </ng-container>
+                </td>
+            </ng-container>
 
-        <ng-container matColumnDef="new-payment">
-            <th mat-header-cell *matHeaderCellDef class="new-cell num">
-                <input class="cell-input num" inputmode="decimal" aria-label="New transaction payment"
-                    placeholder="Payment" [(ngModel)]="draft.payment" (ngModelChange)="onDraftAmount('payment')"
-                    (keydown.enter)="saveNew()" />
-            </th>
-        </ng-container>
+            <ng-container matColumnDef="actions">
+                <th mat-header-cell *matHeaderCellDef class="w60"></th>
+                <td mat-cell *matCellDef="let e" class="actions">
+                    <button mat-icon-button type="button" class="danger" (click)="remove(e)" aria-label="Delete">
+                        <mat-icon>delete</mat-icon>
+                    </button>
+                </td>
+            </ng-container>
 
-        <ng-container matColumnDef="new-deposit">
-            <th mat-header-cell *matHeaderCellDef class="new-cell num">
-                <input class="cell-input num" inputmode="decimal" aria-label="New transaction deposit"
-                    placeholder="Deposit" [(ngModel)]="draft.deposit" (ngModelChange)="onDraftAmount('deposit')"
-                    (keydown.enter)="saveNew()" />
-            </th>
-        </ng-container>
+            <!-- Filter header -->
+            <ng-container matColumnDef="filters">
+                <th mat-header-cell *matHeaderCellDef class="new-cell"  [attr.colspan]="10">
+                    <div class="filter-cell">
+                        <select class="cell-input grow" aria-label="New transaction category" [(ngModel)]="filterDate"
+                            (ngModelChange)="onFilterChange()">
+                            <option value="" disabled>Date…</option>
+                            <option value="date-all">All Dates</option>
+                            <option value="date-this-month">This Month</option>
+                            <option value="date-last-month">Last Month</option>
+                            <option value="date-last-30">Last Month</option>
+                            <option value="date-last-60">Last Month</option>
+                            <option value="date-last-90">Last Month</option>
+                            <option value="date-last-12-month">Last Month</option>
+                            <option value="date-this-quarter">This Month</option>
+                            <option value="date-last-quarter">This Month</option>
+                            <option value="date-this-year">This Month</option>
+                            <option value="date-last-year">This Month</option>
+                        </select>
+                        <select class="cell-input grow" aria-label="New transaction category" [(ngModel)]="filterType"
+                            (ngModelChange)="onFilterChange()">
+                            <option value="" disabled>Type...</option>
+                            <option value="type-deposit">Deposit</option>
+                            <option value="type-withdrawal">Withdrawal</option>
+                        </select>
+                        <select class="cell-input grow" aria-label="New transaction category" [(ngModel)]="filterStatus"
+                            (ngModelChange)="onFilterChange()">
+                            <option value="" disabled>Status...</option>
+                            <option value="status-all">All</option>
+                            <option value="status-uncategorized">Uncategorized</option>
+                            <option value="status-unreconciled">Unreconciled</option>
+                            <option value="status-cleared">Cleared</option>
+                             <option value="status-uncleared">Uncleared</option>
+                        </select>                        
+                    </div>
+                </th>
+            </ng-container>
 
-        <ng-container matColumnDef="new-balance">
-            <th mat-header-cell *matHeaderCellDef class="new-cell"></th>
-        </ng-container>
+            <!-- <ng-container matColumnDef="filter-type">
+                <th mat-header-cell *matHeaderCellDef class="new-cell">
+                    <div class="cat-cell">
+                        <select class="cell-input grow" aria-label="New transaction category" [(ngModel)]="filterType"
+                            (ngModelChange)="onFilterChange()">
+                            <option value="" disabled>Type...</option>
+                            <option value="type-deposit">Deposit</option>
+                            <option value="type-withdrawal">Withdrawal</option>
+                        </select>
+                    </div>
+                </th>
+            </ng-container>
 
-        <ng-container matColumnDef="new-status">
-            <th mat-header-cell *matHeaderCellDef class="new-cell">
-                <button mat-icon-button type="button" (click)="draft.cleared = !draft.cleared"
-                    [attr.aria-label]="draft.cleared ? 'cleared' : 'uncleared'"
-                    [attr.title]="draft.cleared ? 'cleared' : 'uncleared'">
-                    <mat-icon>{{ draft.cleared ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
-                </button>
-            </th>
-        </ng-container>
+            <ng-container matColumnDef="filter-status">
+                <th mat-header-cell *matHeaderCellDef class="new-cell">
+                    <div class="cat-cell">
+                        <select class="cell-input grow" aria-label="New transaction category" [(ngModel)]="filterStatus"
+                            (ngModelChange)="onFilterChange()">
+                            <option value="" disabled>Status...</option>
+                            <option value="status-all">All</option>
+                            <option value="status-uncategorized">Uncategorized</option>
+                            <option value="status-unreconciled">Unreconciled</option>
+                            <option value="status-cleared">Cleared</option>
+                             <option value="status-uncleared">Uncleared</option>
+                        </select>
+                    </div>
+                </th>
+            </ng-container> -->
+            <ng-container matColumnDef="filter-blank">
+                <th mat-header-cell *matHeaderCellDef class="new-cell" [attr.colspan]="7">
+            </ng-container>
 
-        <ng-container matColumnDef="new-actions">
-            <th mat-header-cell *matHeaderCellDef class="new-cell actions">
-                <button mat-icon-button type="button" color="primary" (click)="saveNew()" [disabled]="saving()"
-                    aria-label="Save new transaction" title="Save">
-                    <mat-icon>save</mat-icon>
-                </button>
-            </th>
-        </ng-container>
+            <!-- ---- New transaction row (second header row) ---- -->
+            <ng-container matColumnDef="new-date">
+                <th mat-header-cell *matHeaderCellDef class="new-cell">
+                    <input class="cell-input" type="date" aria-label="New transaction date" [(ngModel)]="draft.date"
+                        (keydown.enter)="saveNew()" />
+                </th>
+            </ng-container>
 
-        <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
-        <tr mat-header-row *matHeaderRowDef="newColumns; sticky: true" class="new-row" [class.hidden]="!canAdd()"></tr>
-        <tr mat-row *matRowDef="let row; columns: columns"></tr>
-        <tr class="mat-row" *matNoDataRow>
-            <td class="mat-cell muted" [attr.colspan]="columns.length">
-                No transactions{{ allTime() ? "" : " in " + label(month()) }}.
-            </td>
-        </tr>
-    </table>
+            <ng-container matColumnDef="new-checkNumber">
+                <th mat-header-cell *matHeaderCellDef class="new-cell">
+                    <input class="cell-input" aria-label="New transaction check number" placeholder="Check #"
+                        [(ngModel)]="draft.checkNumber" [disabled]="draft.target.startsWith('t:')"
+                        (keydown.enter)="saveNew()" />
+                </th>
+            </ng-container>
+
+            <ng-container matColumnDef="new-payee">
+                <th mat-header-cell *matHeaderCellDef class="new-cell">
+                    <input class="cell-input" aria-label="New transaction payee" placeholder="Payee"
+                        [(ngModel)]="draft.payee" (keydown.enter)="saveNew()" />
+                </th>
+            </ng-container>
+
+            <ng-container matColumnDef="new-description">
+                <th mat-header-cell *matHeaderCellDef class="new-cell">
+                    <input class="cell-input" aria-label="New transaction memo" placeholder="Memo"
+                        [(ngModel)]="draft.memo" (keydown.enter)="saveNew()" />
+                </th>
+            </ng-container>
+
+            <ng-container matColumnDef="new-category">
+                <th mat-header-cell *matHeaderCellDef class="new-cell">
+                    <div class="cat-cell">
+                        <select class="cell-input grow" aria-label="New transaction category" [(ngModel)]="draft.target"
+                            (ngModelChange)="onDraftTargetChange()">
+                            <option value="" disabled>Category…</option>
+                            @if (draft.splits.length) {
+                            <option value="split">Split: {{ draftSplitText() }}</option>
+                            }
+                            <optgroup label="Categories">
+                                @for (c of activeCategories(); track c.id) {
+                                <option [value]="'c:' + c.id">{{ c.name }}</option>
+                                }
+                            </optgroup>
+                            @if (transferAccounts().length) {
+                            <optgroup label="Transfer">
+                                @for (o of transferAccounts(); track o.id) {
+                                <option [value]="'t:' + o.id">[{{ o.name }}]</option>
+                                }
+                            </optgroup>
+                            }
+                            <optgroup label="Deposit">
+                                <option value="deposit">Deposit (allocate by plan)</option>
+                            </optgroup>
+                        </select>
+                        @if (!draft.target.startsWith('t:') && draft.target !== 'deposit') {
+                        <button type="button" class="split-btn" aria-label="Split across categories"
+                            title="Split across categories" (click)="openDraftSplits()">
+                            <mat-icon>call_split</mat-icon>
+                        </button>
+                        }
+                    </div>
+                </th>
+            </ng-container>
+
+            <ng-container matColumnDef="new-payment">
+                <th mat-header-cell *matHeaderCellDef class="new-cell num">
+                    <input class="cell-input num" inputmode="decimal" aria-label="New transaction payment"
+                        placeholder="Payment" [(ngModel)]="draft.payment" (ngModelChange)="onDraftAmount('payment')"
+                        (keydown.enter)="saveNew()" />
+                </th>
+            </ng-container>
+
+            <ng-container matColumnDef="new-deposit">
+                <th mat-header-cell *matHeaderCellDef class="new-cell num">
+                    <input class="cell-input num" inputmode="decimal" aria-label="New transaction deposit"
+                        placeholder="Deposit" [(ngModel)]="draft.deposit" (ngModelChange)="onDraftAmount('deposit')"
+                        (keydown.enter)="saveNew()" />
+                </th>
+            </ng-container>
+
+            <ng-container matColumnDef="new-balance">
+                <th mat-header-cell *matHeaderCellDef class="new-cell"></th>
+            </ng-container>
+
+            <ng-container matColumnDef="new-status">
+                <th mat-header-cell *matHeaderCellDef class="new-cell">
+                    <button mat-icon-button type="button" (click)="draft.cleared = !draft.cleared"
+                        [attr.aria-label]="draft.cleared ? 'cleared' : 'uncleared'"
+                        [attr.title]="draft.cleared ? 'cleared' : 'uncleared'">
+                        <mat-icon>{{ draft.cleared ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+                    </button>
+                </th>
+            </ng-container>
+
+            <ng-container matColumnDef="new-actions">
+                <th mat-header-cell *matHeaderCellDef class="new-cell actions">
+                    <button mat-icon-button type="button" color="primary" (click)="saveNew()" [disabled]="saving()"
+                        aria-label="Save new transaction" title="Save">
+                        <mat-icon>save</mat-icon>
+                    </button>
+                </th>
+            </ng-container>
+
+            <!-- <tr mat-header-row *matHeaderRowDef="filter; sticky: true"></tr> -->
+            <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+            <tr mat-header-row *matHeaderRowDef="newColumns; sticky: true" class="new-row" [class.hidden]="!canAdd()">
+            </tr>
+            <tr mat-row *matRowDef="let row; columns: columns"></tr>
+            <tr class="mat-row" *matNoDataRow>
+                <td class="mat-cell muted" [attr.colspan]="columns.length">
+                    No transactions{{ allTime() ? "" : " in " + label(month()) }}.
+                </td>
+            </tr>
+        </table>
     </div>
 </div>

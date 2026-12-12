@@ -1,4 +1,4 @@
-@use '@angular/material' as mat;
+@use "@angular/material" as mat;
 
 // Material 3 theme. color-scheme lets it follow the OS light/dark setting.
 html {
@@ -23,11 +23,23 @@ body {
   font: var(--mat-sys-body-medium);
 }
 
-a { color: var(--mat-sys-primary); text-decoration: none; }
-a:hover { text-decoration: underline; }
-a[mat-button], a[mat-flat-button], a[mat-stroked-button] { text-decoration: none; }
+a {
+  color: var(--mat-sys-primary);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+a[mat-button],
+a[mat-flat-button],
+a[mat-stroked-button] {
+  text-decoration: none;
+}
 
-h1 { font: var(--mat-sys-headline-small); margin: 0; }
+h1 {
+  font: var(--mat-sys-headline-small);
+  margin: 0;
+}
 
 // ---- Shell ------------------------------------------------------------------
 
@@ -37,13 +49,26 @@ h1 { font: var(--mat-sys-headline-small); margin: 0; }
   z-index: 10;
   gap: 8px;
 
-  .brand { font: var(--mat-sys-title-large); margin-right: 16px; }
-  nav { display: flex; gap: 4px; }
-  .spacer { flex: 1 1 auto; }
-  a.active-link { background: var(--mat-sys-secondary-container); }
+  .brand {
+    font: var(--mat-sys-title-large);
+    margin-right: 16px;
+  }
+  nav {
+    display: flex;
+    gap: 4px;
+  }
+  .spacer {
+    flex: 1 1 auto;
+  }
+  a.active-link {
+    background: var(--mat-sys-secondary-container);
+  }
 }
 
-.content { max-width: 1600px; margin: 0 auto; padding: 24px; }
+.content {
+  margin: 0 auto;
+  padding: 24px;
+}
 
 // ---- Layout helpers -----------------------------------------------------------
 
@@ -56,10 +81,19 @@ h1 { font: var(--mat-sys-headline-small); margin: 0; }
   flex-wrap: wrap;
 }
 
-mat-card { margin-bottom: 16px; }
-mat-card-content { padding-top: 8px; }
+mat-card {
+  margin-bottom: 16px;
+}
+mat-card-content {
+  padding-top: 8px;
+}
 
-.spaced { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.spaced {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
 
 .form-grid {
   display: grid;
@@ -67,19 +101,29 @@ mat-card-content { padding-top: 8px; }
   gap: 4px 16px;
   align-items: start;
 
-  mat-form-field { width: 100%; }
-  .wide { grid-column: 1 / -1; }
-  .check { align-self: center; }
+  mat-form-field {
+    width: 100%;
+  }
+  .wide {
+    grid-column: 1 / -1;
+  }
+  .check {
+    align-self: center;
+  }
 }
 
 .split-row {
   display: flex;
   gap: 12px;
   align-items: flex-start;
-  mat-form-field { flex: 1; }
+  mat-form-field {
+    flex: 1;
+  }
 }
 
-.tab-body { padding-top: 16px; }
+.tab-body {
+  padding-top: 16px;
+}
 
 .list-row {
   display: flex;
@@ -92,12 +136,27 @@ mat-card-content { padding-top: 8px; }
 
 // ---- Text and numbers -----------------------------------------------------------
 
-.muted { color: var(--mat-sys-on-surface-variant); }
-.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.neg { color: var(--mat-sys-error); }
-.balance { font: var(--mat-sys-headline-medium); }
-.danger { color: var(--mat-sys-error) !important; }
-.actions { white-space: nowrap; text-align: right; }
+.muted {
+  color: var(--mat-sys-on-surface-variant);
+}
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.neg {
+  color: var(--mat-sys-error);
+}
+.balance {
+  font: var(--mat-sys-headline-medium);
+}
+.danger {
+  color: var(--mat-sys-error) !important;
+}
+.actions {
+  white-space: nowrap;
+  text-align: right;
+}
 
 .tag {
   display: inline-block;
@@ -115,11 +174,23 @@ table[mat-table] {
   width: 100%;
   background: transparent;
 
-  th.num, td.num { text-align: right; }
-  tr.dim td { opacity: 0.6; }
-  td.mat-mdc-footer-cell { font-weight: 500; }
-  .cell-field { width: 100%; min-width: 140px; }
-  .progress-cell { width: 140px; }
+  th.num,
+  td.num {
+    text-align: right;
+  }
+  tr.dim td {
+    opacity: 0.6;
+  }
+  td.mat-mdc-footer-cell {
+    font-weight: 500;
+  }
+  .cell-field {
+    width: 100%;
+    min-width: 140px;
+  }
+  .progress-cell {
+    width: 140px;
+  }
 }
 
 // ---- Inline messages ----------------------------------------------------------------
@@ -128,9 +199,18 @@ table[mat-table] {
   padding: 12px 16px;
   border-radius: 12px;
   margin-bottom: 16px;
-  &.ok { background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); }
-  &.warn { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
-  &.error { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
+  &.ok {
+    background: var(--mat-sys-tertiary-container);
+    color: var(--mat-sys-on-tertiary-container);
+  }
+  &.warn {
+    background: var(--mat-sys-secondary-container);
+    color: var(--mat-sys-on-secondary-container);
+  }
+  &.error {
+    background: var(--mat-sys-error-container);
+    color: var(--mat-sys-on-error-container);
+  }
 }
 
 // Snackbar used for errors (see UiService)
@@ -140,14 +220,16 @@ table[mat-table] {
   --mat-snack-bar-button-color: var(--mat-sys-on-error-container);
 }
 
-
 :root {
   --table-header-background: #cccccc;
-  --add-transaction-background-color: #C5D3E7;
+  --add-transaction-background-color: #c5d3e7;
+  --border-color: #c4c6d0;
 
-  @include mat.table-overrides((
-    background-color: #ccc,
-    header-container-height: 36px,
-    row-item-container-height: 24px,
-  ));
+  @include mat.table-overrides(
+    (
+      background-color: #ccc,
+      header-container-height: 36px,
+      row-item-container-height: 24px,
+    )
+  );
 }

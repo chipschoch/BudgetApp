@@ -10,8 +10,8 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
     <mat-toolbar class="topbar">
       <span class="brand">Envelope Budget</span>
       <nav>
-        <a mat-button routerLink="/budget" routerLinkActive="active-link">Budget</a>
         <a mat-button routerLink="/accounts" routerLinkActive="active-link">Accounts</a>
+        <a mat-button routerLink="/budget" routerLinkActive="active-link">Budget</a>
         <a mat-button routerLink="/categories" routerLinkActive="active-link">Categories</a>
       </nav>
     </mat-toolbar>

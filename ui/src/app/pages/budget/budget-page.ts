@@ -268,7 +268,7 @@ export class BudgetPage implements OnInit {
         firstValueFrom(this.api.getPlan(m)),
         firstValueFrom(this.api.getMonthFunding(m)),
         firstValueFrom(this.api.getCategories(true)),
-        firstValueFrom(this.api.getTransactions({ kind: 'envelope_move', month: m })),
+        firstValueFrom(this.api.getTransactions({ kind: 'envelope_move', range: "date-this-month"})),
       ]);
       if (m !== this.month()) return; // the user moved on while this was loading
       this.plan.set(plan);

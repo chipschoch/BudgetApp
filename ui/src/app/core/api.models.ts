@@ -1,20 +1,71 @@
 // Types that mirror the backend's JSON. Money is integer cents, dates are
 // 'YYYY-MM-DD' strings, months are 'YYYY-MM' (or the first of the month).
 
-export type ClearedStatus = 'uncleared' | 'cleared' | 'reconciled';
-export type TxnKind = 'normal' | 'deposit' | 'transfer' | 'envelope_move';
+export const CLEARED_STATUS = ["uncleared", "cleared", "reconciled"] as const;
+export type ClearedStatus = (typeof CLEARED_STATUS)[number];
+export const ClearedStatusLabels: Record<ClearedStatus, string> = {
+  "uncleared": "Uncleared",
+  "cleared": "Cleared",
+  "reconciled": "Reconciled"
+}
+
+export const TXN_KIND = [ "normal" , "deposit" ,"transfer" ,"envelope_move"] as const;
+export type TxnKind = (typeof TXN_KIND)[number];
+export const TxnKindLabels: Record<TxnKind, string> = {
+  "normal": "Normal",
+  "deposit": "Deposit",
+  "transfer": "Reconciled",
+  "envelope_move": "Envelope Move"
+}
+
+// ---- Query -----------------------------------------------------------------
+export const DATE_RANGES = [
+  "date-all",
+  "date-this-month",
+  "date-last-month",
+  "date-last-30",
+  "date-last-60",
+  "date-last-90",
+  "date-last-12-month",
+  "date-this-quarter",
+  "date-last-quarter",
+  "date-this-year",
+  "date-last-year",
+] as const;
+
+export type DateRange = (typeof DATE_RANGES)[number];
+
+export const DATE_RANGE_LABELS: Record<DateRange, string> = {
+  "date-all": "All time",
+  "date-this-month": "This month",
+  "date-last-month": "Last month",
+  "date-last-30": "Last 30 days",
+  "date-last-60": "Last 60 days",
+  "date-last-90": "Last 90 days",
+  "date-last-12-month": "Last 12 months",
+  "date-this-quarter": "This quarter",
+  "date-last-quarter": "Last quarter",
+  "date-this-year": "This year",
+  "date-last-year": "Last year",
+};
 
 // ---- Accounts --------------------------------------------------------------
 
-export type AccountType = 'checking' | 'savings' | 'credit_card' | 'cash' | 'loan' | 'other';
+export type AccountType =
+  | "checking"
+  | "savings"
+  | "credit_card"
+  | "cash"
+  | "loan"
+  | "other";
 
 export const ACCOUNT_TYPES: readonly { value: AccountType; label: string }[] = [
-  { value: 'checking', label: 'Checking' },
-  { value: 'savings', label: 'Savings' },
-  { value: 'credit_card', label: 'Credit card' },
-  { value: 'cash', label: 'Cash' },
-  { value: 'loan', label: 'Loan' },
-  { value: 'other', label: 'Other' },
+  { value: "checking", label: "Checking" },
+  { value: "savings", label: "Savings" },
+  { value: "credit_card", label: "Credit card" },
+  { value: "cash", label: "Cash" },
+  { value: "loan", label: "Loan" },
+  { value: "other", label: "Other" },
 ];
 
 export interface Account {
@@ -304,10 +355,10 @@ export interface RegisterEntry {
 
 export interface RegisterQuery {
   accountId?: number;
-  month?: string;
+  range?: DateRange;
   kind?: TxnKind;
   /** 'asc' = oldest first (like Quicken); 'desc' = newest first (the default). */
-  order?: 'asc' | 'desc';
+  order?: "asc" | "desc";
   limit?: number;
   offset?: number;
 }

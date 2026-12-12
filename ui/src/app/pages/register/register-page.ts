@@ -20,6 +20,13 @@ import {
   Category,
   ClearedStatus,
   RegisterEntry,
+  DATE_RANGES,
+  DATE_RANGE_LABELS,
+  CLEARED_STATUS,
+  ClearedStatusLabels,
+  TXN_KIND,
+  TxnKindLabels,
+  RegisterQuery,
 } from "../../core/api.models";
 import { currentMonth, monthLabel, today } from "../../core/dates";
 import { formatCents, parseCents, parseDollars } from "../../core/money";
@@ -113,7 +120,16 @@ export class RegisterPage {
     "status",
     "actions",
   ];
+
+  readonly dateRangelabels = DATE_RANGE_LABELS;
+  readonly dateRanges = DATE_RANGES;
+  readonly clearedStatusLabels = ClearedStatusLabels;
+  readonly clearedStatus = CLEARED_STATUS;
+  readonly txnKindLabels = TxnKindLabels;
+  readonly txnKind = TXN_KIND;
+
   /** Second header row: one "new-*" cell per column. */
+  readonly filter = ["filters"];
   readonly newColumns = this.columns.map((c) => `new-${c}`);
 
   /** Open accounts other than this one, for the new row's transfer targets. */
@@ -129,10 +145,13 @@ export class RegisterPage {
   });
   draft: Draft = emptyDraft();
   readonly saving = signal(false);
-
   readonly accountId = signal(0);
-
   readonly account = signal<Account | null>(null);
+
+  readonly filterDate = signal("");
+  readonly filterType = signal("");
+  readonly filterStatus = signal("");
+
   /** Prefer the shared list's copy, so renames/closes in the panel show here. */
   readonly current = computed(
     () =>
@@ -143,11 +162,31 @@ export class RegisterPage {
   readonly month = signal(currentMonth());
   readonly allTime = signal(false);
 
+  registerQuery!: RegisterQuery;
+
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       this.accountId.set(Number(params.get("id")));
       this.draft = emptyDraft(this.draft.date);
       void this.reload();
+
+      const rq = localStorage.getItem("register_query");
+      if (!rq) {
+        this.registerQuery = {
+          range: "date-this-month",
+          kind: "normal",
+          /** 'asc' = oldest first (like Quicken); 'desc' = newest first (the default). */
+          order: "desc",
+          limit: 500,
+        };
+      } else {
+        this.registerQuery = JSON.parse(rq);
+      }
+
+      localStorage.setItem(
+        "register_query",
+        JSON.stringify(this.registerQuery),
+      );
     });
 
     firstValueFrom(this.api.getCategories())
@@ -169,7 +208,7 @@ export class RegisterPage {
         firstValueFrom(
           this.api.getTransactions({
             accountId: this.accountId(),
-            ...(this.allTime() ? {} : { month: this.month() }),
+            ...(this.allTime() ? {} : { range: "date-this-month" }),
             limit: 500,
           }),
         ),
@@ -387,7 +426,9 @@ export class RegisterPage {
   /** Category names of the draft's splits, for the category cell. */
   draftSplitText(): string {
     const names = new Map(this.categories().map((c) => [c.id, c.name]));
-    return this.draft.splits.map((s) => names.get(s.categoryId) ?? "?").join(", ");
+    return this.draft.splits
+      .map((s) => names.get(s.categoryId) ?? "?")
+      .join(", ");
   }
 
   onDraftTargetChange(): void {
@@ -396,8 +437,10 @@ export class RegisterPage {
 
   /** Only one of payment/deposit can hold an amount. */
   onDraftAmount(column: "payment" | "deposit"): void {
-    if (column === "payment" && this.draft.payment.trim()) this.draft.deposit = "";
-    if (column === "deposit" && this.draft.deposit.trim()) this.draft.payment = "";
+    if (column === "payment" && this.draft.payment.trim())
+      this.draft.deposit = "";
+    if (column === "deposit" && this.draft.deposit.trim())
+      this.draft.payment = "";
   }
 
   async openDraftSplits(): Promise<void> {
@@ -407,14 +450,24 @@ export class RegisterPage {
       d.splits.length > 0
         ? d.splits.map((s) => ({ ...s }))
         : d.target.startsWith("c:")
-          ? [{ categoryId: Number(d.target.slice(2)), cents: total, memo: null }]
+          ? [
+              {
+                categoryId: Number(d.target.slice(2)),
+                cents: total,
+                memo: null,
+              },
+            ]
           : [];
 
     const ref = this.dialog.open<SplitDialog, SplitDialogData, SplitResult[]>(
       SplitDialog,
       {
         width: "640px",
-        data: { originalCents: total, categories: this.activeCategories(), rows },
+        data: {
+          originalCents: total,
+          categories: this.activeCategories(),
+          rows,
+        },
       },
     );
     const result = await firstValueFrom(ref.afterClosed());
@@ -453,7 +506,8 @@ export class RegisterPage {
       throw new Error("Enter a payment or deposit amount greater than zero");
     }
     if (!d.date) throw new Error("Enter a date");
-    if (!d.target) throw new Error("Choose a category, transfer account, or deposit");
+    if (!d.target)
+      throw new Error("Choose a category, transfer account, or deposit");
 
     const accountId = this.accountId();
     const cleared = d.cleared ? ("cleared" as const) : undefined;
@@ -462,11 +516,22 @@ export class RegisterPage {
     const checkNumber = d.checkNumber.trim() || null;
 
     if (d.target === "deposit") {
-      if (!isDeposit) throw new Error("A plan-allocated deposit goes in the Deposit column");
+      if (!isDeposit)
+        throw new Error("A plan-allocated deposit goes in the Deposit column");
       const dep = await firstValueFrom(
-        this.api.createDeposit({ accountId, txnDate: d.date, amountCents: cents, payee, memo, checkNumber, cleared }),
+        this.api.createDeposit({
+          accountId,
+          txnDate: d.date,
+          amountCents: cents,
+          payee,
+          memo,
+          checkNumber,
+          cleared,
+        }),
       );
-      const parts = dep.splits.map((s) => `${s.categoryName} ${formatCents(s.amountCents)}`);
+      const parts = dep.splits.map(
+        (s) => `${s.categoryName} ${formatCents(s.amountCents)}`,
+      );
       return `Deposit added${parts.length ? ": " + parts.join(", ") : "."}`;
     }
 
@@ -488,19 +553,41 @@ export class RegisterPage {
 
     // Purchase (payment) or refund (deposit) against one or more categories.
     const sign = isDeposit ? 1 : -1;
-    const base = { accountId, txnDate: d.date, amountCents: sign * cents, payee, memo, checkNumber, cleared };
+    const base = {
+      accountId,
+      txnDate: d.date,
+      amountCents: sign * cents,
+      payee,
+      memo,
+      checkNumber,
+      cleared,
+    };
     if (d.target === "split") {
       const sum = d.splits.reduce((s, r) => s + r.cents, 0);
       if (sum !== cents) {
-        throw new Error(`Splits add up to ${formatCents(sum)} but the amount is ${formatCents(cents)}`);
+        throw new Error(
+          `Splits add up to ${formatCents(sum)} but the amount is ${formatCents(cents)}`,
+        );
       }
-      const splits = d.splits.map((r) => ({ categoryId: r.categoryId, amountCents: sign * r.cents, memo: r.memo }));
+      const splits = d.splits.map((r) => ({
+        categoryId: r.categoryId,
+        amountCents: sign * r.cents,
+        memo: r.memo,
+      }));
       await firstValueFrom(this.api.createPurchase({ ...base, splits }));
     } else {
-      await firstValueFrom(this.api.createPurchase({ ...base, categoryId: Number(d.target.slice(2)) }));
+      await firstValueFrom(
+        this.api.createPurchase({
+          ...base,
+          categoryId: Number(d.target.slice(2)),
+        }),
+      );
     }
     return isDeposit ? "Refund added." : "Purchase added.";
   }
+
+  // --------- Filter handler -------------------------------------------------
+  onFilterChange() {}
 
   // ---- Row actions ---------------------------------------------------------
 

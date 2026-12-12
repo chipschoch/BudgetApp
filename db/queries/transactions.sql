@@ -32,6 +32,6 @@ WITH ledger AS (
        LEFT JOIN accounts a ON a.id = t.account_id
        LEFT JOIN ledger l ON l.id = t.id
       WHERE (t.account_id = 1)
-        AND (t.txn_date >= '2026-12-01'::date AND t.txn_date < ('2026-12-01'::date + interval '1 month'))
+        AND (t.txn_date >= '2026-01-01'::date AND t.txn_date < ('2026-01-01'::date + interval '12 month'))
       ORDER BY t.txn_date ASC, t.id ASC
       LIMIT 500;
