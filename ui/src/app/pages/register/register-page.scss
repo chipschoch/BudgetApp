@@ -13,7 +13,7 @@
   );
 }
 
-:host ::ng-deep .mat-mdc-row:nth-child(odd) {
+:host ::ng-deep .mat-mdc-row:nth-child(even) {
   background-color: var(--mat-sys-surface-variant);
 }
 

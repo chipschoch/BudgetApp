@@ -1,20 +1,3 @@
-<!-- @if (current(); as a) {
-<div class="page-header">
-    <div>
-        <h1>{{ a.name }}</h1>
-        <div class="muted">
-            {{ typeLabel(a.type) }}
-            @if (a.isClosed) {
-            · closed
-            }
-        </div>
-    </div>
-    <div class="balance" [class.neg]="a.balanceCents < 0">
-        {{ fmt(a.balanceCents) }}
-    </div>
-</div>
-} -->
-
 <div class="table-wrapper">
     <div role="heading" class="heading">
         <span>Transactions</span>
@@ -33,25 +16,20 @@
             (ngModelChange)="onFilterChange()">
             <option value="" disabled>Type...</option>
             @for (kind of txnKind; track kind) {
-                <option [value]="kind">{{ txnKindLabel[kind] }}</option>
+                <option [value]="kind">{{ txnKindLabels[kind] }}</option>
             }            
         </select>
 
         <select class="cell-input grow" aria-label="New transaction category" [(ngModel)]="filterStatus"
-            (ngModelChange)="onFilterChange()">
+            (ngModelChange)="onStatusFilterChange()">
             <option value="" disabled>Status...</option>
             @for (status of clearedStatus; track status) {
                 <option [value]="status">{{ clearedStatusLabels[status] }}</option>
             }              
-            <!-- <option value="status-all">All</option>
-            <option value="status-uncategorized">Uncategorized</option>
-            <option value="status-unreconciled">Unreconciled</option>
-            <option value="status-cleared">Cleared</option>
-                <option value="status-uncleared">Uncleared</option> -->
         </select>                        
     </div>
     <div class="table-scroll">
-        <table mat-table [dataSource]="entries()">
+        <table mat-table [dataSource]="filteredEntries()">
             <ng-container matColumnDef="date">
                 <th mat-header-cell *matHeaderCellDef class="w140">Date</th>
                 <td mat-cell *matCellDef="let e">

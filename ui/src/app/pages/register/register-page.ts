@@ -147,10 +147,7 @@ export class RegisterPage {
   readonly saving = signal(false);
   readonly accountId = signal(0);
   readonly account = signal<Account | null>(null);
-
-  readonly filterDate = signal("");
-  readonly filterType = signal("");
-  readonly filterStatus = signal("");
+  readonly filterStatus = signal<ClearedStatus>("all");
 
   /** Prefer the shared list's copy, so renames/closes in the panel show here. */
   readonly current = computed(
@@ -159,6 +156,9 @@ export class RegisterPage {
       this.account(),
   );
   readonly entries = signal<RegisterEntry[]>([]);
+
+  // Local filtering by status
+  readonly filteredEntries = signal<RegisterEntry[]>([]);
   readonly month = signal(currentMonth());
   readonly allTime = signal(false);
 
@@ -208,13 +208,13 @@ export class RegisterPage {
         firstValueFrom(
           this.api.getTransactions({
             accountId: this.accountId(),
-            ...(this.allTime() ? {} : { range: "date-this-month" }),
-            limit: 500,
+            ...this.registerQuery,
           }),
         ),
       ]);
       this.account.set(account);
       this.entries.set(entries);
+      this.onStatusFilterChange();
     } catch (e) {
       this.ui.error(errorMessage(e));
     }
@@ -587,7 +587,19 @@ export class RegisterPage {
   }
 
   // --------- Filter handler -------------------------------------------------
-  onFilterChange() {}
+  onFilterChange() {
+    this.reload();
+  }
+
+  onStatusFilterChange() {
+    if (this.filterStatus() == "all") {
+      this.filteredEntries.set(this.entries());
+    } else {
+      this.filteredEntries.set(
+        this.entries().filter((entry) => entry.cleared == this.filterStatus()),
+      );
+    }
+  }
 
   // ---- Row actions ---------------------------------------------------------
 

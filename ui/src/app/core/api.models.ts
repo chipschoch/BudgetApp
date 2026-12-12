@@ -1,22 +1,33 @@
 // Types that mirror the backend's JSON. Money is integer cents, dates are
 // 'YYYY-MM-DD' strings, months are 'YYYY-MM' (or the first of the month).
 
-export const CLEARED_STATUS = ["uncleared", "cleared", "reconciled"] as const;
+export const CLEARED_STATUS = [
+  "all",
+  "uncleared",
+  "cleared",
+  "reconciled",
+] as const;
 export type ClearedStatus = (typeof CLEARED_STATUS)[number];
 export const ClearedStatusLabels: Record<ClearedStatus, string> = {
-  "uncleared": "Uncleared",
-  "cleared": "Cleared",
-  "reconciled": "Reconciled"
-}
+  all: "All",
+  uncleared: "Uncleared",
+  cleared: "Cleared",
+  reconciled: "Reconciled",
+};
 
-export const TXN_KIND = [ "normal" , "deposit" ,"transfer" ,"envelope_move"] as const;
+export const TXN_KIND = [
+  "normal",
+  "deposit",
+  "transfer",
+  "envelope_move",
+] as const;
 export type TxnKind = (typeof TXN_KIND)[number];
 export const TxnKindLabels: Record<TxnKind, string> = {
-  "normal": "Normal",
-  "deposit": "Deposit",
-  "transfer": "Reconciled",
-  "envelope_move": "Envelope Move"
-}
+  normal: "Normal",
+  deposit: "Deposit",
+  transfer: "Reconciled",
+  envelope_move: "Envelope Move",
+};
 
 // ---- Query -----------------------------------------------------------------
 export const DATE_RANGES = [
